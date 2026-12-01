@@ -1,12 +1,12 @@
 # SQLittle
 
-<img src="icon.png" alt="sqlittle icon" height="64" style="float: left; margin-right: 24px;">
+<img src="icon.png" alt="SQLittle icon" height="64" style="float: left; margin-right: 24px;">
 
-<img src="../_images/sqlittle.webp" alt="sqlittle screenshot" width="640">
+<img src="assets/screenshot.webp" alt="SQLittle screenshot" width="640">
 
-**⬇ Download:** macOS [Apple Silicon](https://github.com/tarwin/tinyjsapp-examples/releases/download/sqlittle-v0.1.7/sqlittle-0.1.7-macos-arm64.dmg) / [Intel](https://github.com/tarwin/tinyjsapp-examples/releases/download/sqlittle-v0.1.7/sqlittle-0.1.7-macos-x86_64.dmg) **(4.8 MB)** — prebuilt, signed & notarized; open and drag to Applications.
+**⬇ Download:** [latest release](https://github.com/tarwin/sqlittle/releases/latest): macOS (Apple Silicon and Intel, signed & notarized), Windows, Linux (x86_64 and arm64). It updates itself.
 
-A SQLite browser and editor. It's a tinyjs app with a **Vue 3 + TypeScript**
+A SQLite browser and editor. It's a [tinyjs](https://github.com/tarwin/tinyjsapp) app with a **Vue 3 + TypeScript**
 frontend, uses [Octans UI](https://octans.dev/) for its components, and
 **CodeMirror 6** for SQL.
 
@@ -123,3 +123,7 @@ open sample.db  # after a build: opens in SQLittle via Open With
 
 `npm run icons` regenerates `src/octansIcons.ts` (the Iconify icons the app
 uses, bundled so they work offline). `npm run build` also does this.
+
+Releasing: see [RELEASING.md](RELEASING.md). SQLittle lived in
+[tinyjsapp-examples](https://github.com/tarwin/tinyjsapp-examples) up to
+0.1.8; its history came along.

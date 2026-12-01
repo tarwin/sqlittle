@@ -6,7 +6,7 @@
   "version": "0.1.8",
   "minTinyjsVersion": "0.57.0",
   "update": {
-    "url": "https://raw.githubusercontent.com/tarwin/tinyjsapp-examples/main/_builds/sqlittle/manifest.json",
+    "url": "https://github.com/tarwin/sqlittle/releases/latest/download/manifest.json",
     "auto": "daily"
   },
   "backend": "backend/main.ts",
