@@ -29,3 +29,7 @@ release
 # VitePress (guide/)
 guide/.vitepress/dist
 guide/.vitepress/cache
+screenshots
+
+# tinyjs dev/build staging
+.build

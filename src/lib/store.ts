@@ -40,6 +40,8 @@ export interface TabHandle {
   openFile?: () => void
   /** query tabs: open the Ask AI bar */
   ask?: () => void
+  /** what the screenshot tour (lib/tour.ts) drives directly */
+  tour?: Record<string, (...args: any[]) => unknown>
 }
 
 export interface Recent {

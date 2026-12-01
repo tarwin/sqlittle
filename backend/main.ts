@@ -1154,6 +1154,32 @@ for (const [name, h] of Object.entries(api)) {
   api[name] = (params, app, meta) => serial(meta?.window ?? 'main', () => h(params, app, meta));
 }
 
+// ── screenshot tour (scripts/screenshots.sh) ───────────────────────────────
+// With SQLITTLE_TOUR set to a folder, the page builds the sample and steps
+// through the app (src/lib/tour.ts), on an in-memory store so your recents
+// and settings are left alone. For each picture it calls tour.shot: this
+// writes shot.json and waits for the script to capture the window and answer
+// with done-<seq>. Added after the serial() wrapping: a shot waits seconds.
+const TOUR_DIR: string | null = (tjs.env as Record<string, string | undefined>).SQLITTLE_TOUR || null;
+let tourSeq = 0;
+const tourWait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+Object.assign(api, {
+  'tour.dir': async (_p: unknown, _app: unknown, meta: TinyApiMeta) => (meta?.window === 'main' || !meta?.window ? TOUR_DIR : null),
+  'tour.shot': async ({ name }: { name: string }) => {
+    if (!TOUR_DIR) throw new Error('Not on a tour.');
+    const seq = ++tourSeq;
+    await tjs.writeFile(`${TOUR_DIR}/shot.json`, JSON.stringify({ seq, name: String(name) }));
+    for (let i = 0; i < 300; i++) {
+      try { await tjs.stat(`${TOUR_DIR}/done-${seq}`); return true; } catch { await tourWait(100); }
+    }
+    throw new Error(`No capture for ${name}.`);
+  },
+  'tour.done': async () => {
+    if (TOUR_DIR) await tjs.writeFile(`${TOUR_DIR}/finished`, '');
+    return true;
+  },
+} satisfies Record<string, TinyApiHandler>);
+
 export function init(app: TinyApp) {
   void app;
 }
