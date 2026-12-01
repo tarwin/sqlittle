@@ -124,6 +124,8 @@ open sample.db  # after a build: opens in SQLittle via Open With
 `npm run icons` regenerates `src/octansIcons.ts` (the Iconify icons the app
 uses, bundled so they work offline). `npm run build` also does this.
 
-Releasing: see [RELEASING.md](RELEASING.md). SQLittle lived in
+The user guide is in `guide/` (VitePress, `npm run docs:dev`) and lives at
+[apps.tarwin.art/sqlittle/docs](https://apps.tarwin.art/sqlittle/docs/).
+Releasing and screenshots: see [RELEASING.md](RELEASING.md). SQLittle lived in
 [tinyjsapp-examples](https://github.com/tarwin/tinyjsapp-examples) up to
 0.1.8; its history came along.

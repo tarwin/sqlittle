@@ -1,0 +1,92 @@
+/* SQLittle: the mouse's pink on warm greys, as in the app (src/main.ts)
+   and its microsite (../tarwin-apps-microsites/sqlittle). */
+:root {
+  --vp-c-brand-1: #b0564c;
+  --vp-c-brand-2: #c0645a;
+  --vp-c-brand-3: #c0645a;
+  --vp-c-brand-soft: rgb(192 100 90 / 0.12);
+  --vp-c-bg: #fbf9f7;
+  --vp-c-bg-alt: #f2eeea;
+  --vp-c-bg-soft: #f2eeea;
+  --vp-font-family-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --vp-home-hero-name-color: #2a2220;
+}
+.dark {
+  --vp-c-brand-1: #e3928a;
+  --vp-c-brand-2: #d47c72;
+  --vp-c-brand-3: #b0564c;
+  --vp-c-brand-soft: rgb(227 146 138 / 0.14);
+  --vp-c-bg: #1b1817;
+  --vp-c-bg-alt: #141211;
+  --vp-c-bg-soft: #24201e;
+  --vp-home-hero-name-color: #f1e9e6;
+}
+
+.vp-doc h1,
+.vp-doc h2,
+.VPHero .name {
+  font-family: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.015em;
+}
+
+/* Screenshots: the window's own rounded corners, lifted off the page. */
+.vp-doc img[src*='/shots/'] {
+  width: 100%;
+  margin: 20px 0 0;
+  border-radius: 10px;
+  box-shadow: 0 14px 40px rgb(60 30 25 / 0.16), 0 0 0 1px rgb(0 0 0 / 0.06);
+}
+.vp-doc .md-carousel img[src*='/shots/'] { width: auto; margin: 0 0 24px; }
+
+.vp-doc kbd {
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--vp-c-divider);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--vp-c-bg-soft);
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.82em;
+}
+
+/* ---- markdown extras (../markdown.ts) ---- */
+
+/* images: caption under, zoom on click */
+.vp-doc img[data-zoomable] { cursor: zoom-in; }
+.vp-doc .image-with-caption { display: block; text-align: center; }
+.vp-doc .image-with-caption img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.vp-doc .image-caption {
+  display: block; margin-top: 8px; font-size: 14px; font-style: italic;
+  color: var(--vp-c-text-2);
+}
+.medium-zoom-overlay, .medium-zoom-image--opened { z-index: 999; }
+.medium-zoom-caption {
+  position: fixed; left: 0; right: 0; bottom: 24px; z-index: 1000;
+  text-align: center; font-size: 14px; font-style: italic;
+  color: var(--vp-c-text-2); opacity: 0; transition: opacity .3s;
+  pointer-events: none;
+}
+
+/* ::: carousel [small|medium|large] — markdown wraps the images in <p>s,
+   which drop out of the way so each captioned image is one strip item */
+.vp-doc .md-carousel {
+  display: flex; gap: 16px; margin: 16px 0;
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity;
+}
+.vp-doc .md-carousel > p { display: contents; }
+.vp-doc .md-carousel .image-with-caption,
+.vp-doc .md-carousel > p > img { flex: none; scroll-snap-align: start; }
+.vp-doc .md-carousel img { width: auto; max-width: none; height: 60vh; }
+.vp-doc .md-carousel.medium img { height: 45vh; }
+.vp-doc .md-carousel.small img { height: 25vh; }
+
+/* ::: embed — the player card plus an optional caption */
+.vp-doc .md-embed { margin: 16px 0; }
+.vp-doc .md-embed figcaption {
+  margin-top: 8px; text-align: center; font-size: 14px; font-style: italic;
+  color: var(--vp-c-text-2);
+}
+.vp-doc .md-embed figcaption p { margin: 0; line-height: 20px; }
+
+/* The app icon is a white tile: round it like the Dock does. */
+.VPHero .image-src { border-radius: 22%; max-width: 260px; max-height: 260px; box-shadow: 0 20px 50px rgb(60 30 25 / 0.25); }
+.VPNavBarTitle .logo { border-radius: 22%; }

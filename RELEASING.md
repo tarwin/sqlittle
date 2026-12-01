@@ -35,8 +35,21 @@ it at `releases/latest/download/manifest.json` (tinyjs.json `update.url`).
    entry marked `external`, and copies this release's `manifest.json` over
    `_builds/sqlittle/manifest.json` there: every copy up to 0.1.8 checks that
    address, so this is how they update. Never delete that file.
-7. Docs, once `guide/` exists: `sh scripts/publish-docs.sh` builds it and
-   pushes it to `../tarwin-apps-microsites` at `sqlittle/docs/`.
+7. Docs: `sh scripts/publish-docs.sh`. It builds the user guide (`guide/`,
+   VitePress) and pushes it to `../tarwin-apps-microsites` (or `MICROSITE`)
+   at `sqlittle/docs/`, so apps.tarwin.art/sqlittle/docs/ matches this
+   version. Help › SQLittle Help opens it. The microsite must have no
+   uncommitted changes. Update the guide for anything new first: preview with
+   `npm run docs:dev`.
+
+## Screenshots
+
+`sh scripts/screenshots.sh` runs the app on a fresh sample database and
+captures each screen (the tour is `src/lib/tour.ts`; it uses an in-memory
+store, so your own recents and settings are untouched). Then
+`sh scripts/web-shots.sh` writes the guide's WebPs and refreshes the
+microsite's. Needs Screen Recording permission for the terminal, and no
+other `tinyjs dev` of SQLittle running. Commit both repos.
 
 The first release from here must be newer than 0.1.8 (the Windows build in
 the old manifest), or old installs see nothing to update to.
