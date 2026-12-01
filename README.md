@@ -2,9 +2,9 @@
 
 <img src="icon.png" alt="SQLittle icon" height="64" style="float: left; margin-right: 24px;">
 
-<img src="assets/screenshot.webp" alt="SQLittle screenshot" width="640">
+<img src="guide/public/shots/edits.webp" alt="SQLittle with four staged changes in the sample database" width="640">
 
-**⬇ Download:** [latest release](https://github.com/tarwin/sqlittle/releases/latest): macOS (Apple Silicon and Intel, signed & notarized), Windows, Linux (x86_64 and arm64). It updates itself.
+**⬇ Download:** [apps.tarwin.art/sqlittle](https://apps.tarwin.art/sqlittle/) or the [latest release](https://github.com/tarwin/sqlittle/releases/latest): macOS (Apple Silicon and Intel, signed & notarized), Windows, Linux (x86_64 and arm64). It updates itself.
 
 A SQLite browser and editor. It's a [tinyjs](https://github.com/tarwin/tinyjsapp) app with a **Vue 3 + TypeScript**
 frontend, uses [Octans UI](https://octans.dev/) for its components, and

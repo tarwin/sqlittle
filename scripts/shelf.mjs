@@ -105,12 +105,11 @@ const entry = {
     'A SQL editor with schema-aware completion, a result tab per statement and query plans; a table designer that rebuilds what `ALTER TABLE` can\'t; ' +
     'column statistics, an ER diagram, CSV import, export to seven formats, and maintenance. ' +
     'On macOS 26, **Ask AI** writes and explains SQL with Apple\'s on-device model: nothing leaves the Mac. ' +
-    'Source on [GitHub](https://github.com/tarwin/sqlittle).',
+    'There\'s a [user guide](https://apps.tarwin.art/sqlittle/docs/). Source on [GitHub](https://github.com/tarwin/sqlittle).',
   ...macArm,
-  // Move these to apps.tarwin.art/sqlittle/ once its microsite page is up.
-  screenshot: 'https://raw.githubusercontent.com/tarwin/sqlittle/main/assets/screenshot.webp',
+  screenshot: 'https://apps.tarwin.art/sqlittle/shots/edits.webp',
   icon: `${RAW}/shelf/src/frontend/icons/${config.name}.png`,
-  readme: 'https://github.com/tarwin/sqlittle',
+  readme: 'https://apps.tarwin.art/sqlittle/',
   mac: { arm64: macArm, x86_64: { version, ...download(files.macIntel, 'dmg') } },
   platforms: ['linux', 'macos', 'windows'],
   win: { version, ...download(files.win, 'zip'), folder: config.name, exe: `${config.name}.exe` },

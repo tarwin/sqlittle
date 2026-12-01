@@ -28,19 +28,21 @@ it at `releases/latest/download/manifest.json` (tinyjs.json `update.url`).
    archives on the release, uploads one `manifest.json` covering every
    platform, and checks each url answers. Until this runs, installed apps
    see no update.
-6. Shelf and old installs: `node scripts/shelf.mjs`. It needs
+6. Docs: `sh scripts/publish-docs.sh`. It builds the user guide (`guide/`,
+   VitePress) and pushes it to `../tarwin-apps-microsites` (or `MICROSITE`)
+   at `sqlittle/docs/`, so apps.tarwin.art/sqlittle/docs/ matches this
+   version. Help › SQLittle Help opens it. The microsite must have no
+   uncommitted changes. Update the guide for anything new first: preview with
+   `npm run docs:dev`.
+   Do this before step 7: the microsite's page must be live, because
+   Shelf's entry links to it and shelf.mjs checks every link answers.
+7. Shelf and old installs: `node scripts/shelf.mjs`. It needs
    `../tinyjsapp-examples` (or `EXAMPLES`) on `main` with no uncommitted
    changes. It copies the release's files to a `sqlittle-v<version>` release
    there (Shelf only downloads from that repo), writes SQLittle's catalog
    entry marked `external`, and copies this release's `manifest.json` over
    `_builds/sqlittle/manifest.json` there: every copy up to 0.1.8 checks that
    address, so this is how they update. Never delete that file.
-7. Docs: `sh scripts/publish-docs.sh`. It builds the user guide (`guide/`,
-   VitePress) and pushes it to `../tarwin-apps-microsites` (or `MICROSITE`)
-   at `sqlittle/docs/`, so apps.tarwin.art/sqlittle/docs/ matches this
-   version. Help › SQLittle Help opens it. The microsite must have no
-   uncommitted changes. Update the guide for anything new first: preview with
-   `npm run docs:dev`.
 
 ## Screenshots
 
