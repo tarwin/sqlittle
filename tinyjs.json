@@ -3,7 +3,7 @@
   "title": "SQLittle",
   "size": "1280x800",
   "id": "art.tarwin.sqlittle",
-  "version": "0.1.8",
+  "version": "0.2.0",
   "minTinyjsVersion": "0.57.0",
   "update": {
     "url": "https://github.com/tarwin/sqlittle/releases/latest/download/manifest.json",
