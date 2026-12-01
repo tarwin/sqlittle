@@ -1,16 +1,14 @@
 import { createApp } from 'vue'
-import PrimeVue from 'primevue/config'
-import Aura from '@primeuix/themes/aura'
-import ToastService from 'primevue/toastservice'
-import Tooltip from 'primevue/tooltip'
-import 'primeicons/primeicons.css'
+import { applyCustomTheme, createTheme } from '@octans/ui'
+import '@octans/ui/style.css'
+import '@octans/ui/reset.css'
+import './octansIcons'
 import './style.css'
 import App from './App.vue'
 
-const app = createApp(App)
-app.use(PrimeVue, {
-  theme: { preset: Aura, options: { darkModeSelector: '.p-dark' } },
-})
-app.use(ToastService)
-app.directive('tooltip', Tooltip)
-app.mount('#app')
+// The pink of the mouse's ears, on warm greys.
+const theme = createTheme({ name: 'SQLittle', primary: '#c0645a', radius: 'medium' })
+theme.tokens['text-on-primary'] = '#ffffff'
+applyCustomTheme(theme)
+
+createApp(App).mount('#app')

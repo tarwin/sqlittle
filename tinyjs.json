@@ -1,7 +1,7 @@
 {
   "name": "sqlittle",
   "title": "SQLittle",
-  "size": "1080x700",
+  "size": "1280x800",
   "id": "art.tarwin.sqlittle",
   "version": "0.1.8",
   "minTinyjsVersion": "0.57.0",
@@ -13,12 +13,24 @@
   "fileExtensions": [
     "db",
     "sqlite",
-    "sqlite3"
+    "sqlite3",
+    "db3",
+    "s3db",
+    "sl3"
   ],
   "frontend": {
     "build": "npm run build",
     "dist": "dist",
     "dev": "npm run dev",
     "devUrl": "http://127.0.0.1:5174"
+  },
+  "macos": {
+    "chrome": {
+      "frame": false,
+      "windowControlsPos": {
+        "x": 14,
+        "y": 16
+      }
+    }
   }
 }

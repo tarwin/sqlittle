@@ -1,190 +1,176 @@
-* {
-  box-sizing: border-box;
+/* SQLittle — app-wide styles. Components style themselves; this is the
+   frame, a few shared utility classes, and tokens of our own. */
+:root {
+  --octans-font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  --sl-row-h: 26px;
+  --sl-cell-x: 8px;
+  --sl-item-h: 26px;
+  --sl-col-h: 22px;
+  --sl-tab-h: 29px;
+  /* the interface zoom (Settings › Size), set by lib/settings.ts */
+  --sl-zoom: 1;
+  /* The traffic lights are native and don't zoom. Below 100% the bar keeps
+     its on-screen height so they still fit; above, it grows with the page. */
+  --sl-titlebar-h: calc(44px / min(var(--sl-zoom), 1));
+  --sl-status-h: 24px;
+  --sl-grid-font: 12.5px;
+  /* staged-edit colours, readable in both themes */
+  --sl-edited: var(--octans-warning-surface);
+  --sl-inserted: var(--octans-success-surface);
+  --sl-deleted: var(--octans-error-surface);
+}
+
+/* Density (Settings › General, View › Density): lib/settings.ts sets
+   html[data-density]. The grid's --sl-row-h must match ROW_HEIGHTS there —
+   its virtual scrolling does arithmetic with the number. */
+html[data-density='compact'] {
+  --sl-row-h: 22px;
+  --sl-cell-x: 6px;
+  --sl-item-h: 23px;
+  --sl-col-h: 20px;
+  --sl-tab-h: 26px;
+}
+
+html[data-density='spacious'] {
+  --sl-row-h: 32px;
+  --sl-cell-x: 11px;
+  --sl-item-h: 30px;
+  --sl-col-h: 25px;
+  --sl-tab-h: 33px;
+}
+
+
+html,
+body,
+#app {
+  height: 100%;
+  overflow: hidden;
 }
 
 body {
-  margin: 0;
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  font-size: 14px;
-  color: var(--p-text-color);
-  background: var(--p-content-background);
-  -webkit-font-smoothing: antialiased;
   user-select: none;
   cursor: default;
+  -webkit-font-smoothing: antialiased;
+  background: var(--octans-surface-app);
 }
 
-#app {
-  height: 100vh;
+input,
+textarea,
+[contenteditable] {
+  user-select: text;
 }
 
-/* ---------- empty state ---------- */
-.empty {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  text-align: center;
+.mono {
+  font-family: var(--octans-font-mono);
 }
 
-.empty-icon {
-  font-size: 3rem;
-  color: var(--p-primary-color);
+.subdued {
+  color: var(--octans-text-subdued);
 }
 
-.empty h1 {
-  margin: 0;
-  font-size: 1.6rem;
-}
-
-.empty p {
-  margin: 0 0 0.75rem;
-  color: var(--p-text-muted-color);
-  line-height: 1.5;
-}
-
-/* ---------- shell ---------- */
-.shell {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-header {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.55rem 0.9rem;
-  border-bottom: 1px solid var(--p-content-border-color);
-  flex-shrink: 0;
-}
-
-.spacer {
-  flex: 1;
-}
-
-.body {
-  flex: 1;
-  display: flex;
-  min-height: 0;
-}
-
-aside {
-  width: 230px;
-  flex-shrink: 0;
-  border-right: 1px solid var(--p-content-border-color);
-  overflow-y: auto;
-}
-
-.table-option {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  min-width: 0;
-}
-
-.table-option .pi {
-  color: var(--p-text-muted-color);
-  font-size: 0.85rem;
-}
-
-.table-name {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.count {
-  font-size: 0.7rem;
-  padding: 0.1rem 0.4rem;
-}
-
-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-/* make the Tabs stack fill the pane so scrollHeight="flex" works */
-main .p-tabs {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-main .p-tabpanels {
-  flex: 1;
-  min-height: 0;
-  padding: 0;
-}
-
-main .p-tabpanel {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.tab-ico {
-  margin-right: 0.4rem;
-}
-
-.grid-table {
-  flex: 1;
-  min-height: 0;
+.tabular {
   font-variant-numeric: tabular-nums;
 }
 
-.grid-table .null {
-  color: var(--p-text-muted-color);
-  font-style: italic;
+.ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-td, th {
-  user-select: text;
+/* A plain icon button used across toolbars. */
+.sl-iconbtn {
+  font: inherit;
+  color: var(--octans-text-subdued);
+  background: transparent;
+  border: 0;
+  border-radius: var(--octans-radius-field);
+  height: 26px;
+  min-width: 26px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: default;
 }
 
-/* ---------- query pane ---------- */
-.query-pane {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  padding: 0.75rem;
+.sl-iconbtn:hover:not(:disabled) {
+  background: var(--octans-surface-hover);
+  color: var(--octans-text);
 }
 
-.sql {
-  width: 100%;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 13px;
-  resize: vertical;
-  user-select: text;
-  cursor: text;
+.sl-iconbtn:disabled {
+  color: var(--octans-text-disabled);
 }
 
-.query-bar {
+.sl-iconbtn.is-on {
+  background: var(--octans-surface-selected);
+  color: var(--octans-text-primary);
+}
+
+/* Tool bars sitting above a grid or editor. */
+.sl-toolbar {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  flex-shrink: 0;
+  gap: 6px;
+  padding: 6px 10px;
+  min-height: 40px;
+  border-bottom: 1px solid var(--octans-border);
+  background: var(--octans-surface);
 }
 
-.hint {
-  color: var(--p-text-muted-color);
-  font-size: 0.8rem;
+.sl-toolbar .spacer {
+  flex: 1;
 }
 
-.query-error {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 12.5px;
-  color: var(--p-red-500);
-  background: color-mix(in srgb, var(--p-red-500) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--p-red-500) 25%, transparent);
-  border-radius: 6px;
-  padding: 0.6rem 0.8rem;
-  white-space: pre-wrap;
-  user-select: text;
+.sl-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 2px;
+  background: var(--octans-border);
+}
+
+/* Small inline key hints: ⌘↩ */
+.sl-kbd {
+  font-family: var(--octans-font-mono);
+  font-size: 11px;
+  color: var(--octans-text-subdued);
+  border: 1px solid var(--octans-border);
+  border-radius: 4px;
+  padding: 0 4px;
+  line-height: 16px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--octans-text-subdued) 35%, transparent);
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--octans-text-subdued) 60%, transparent);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* SQL syntax colours — Octans' role text tokens flip with the theme. */
+:root {
+  --sl-syn-keyword: var(--octans-text-primary);
+  --sl-syn-string: var(--octans-text-success);
+  --sl-syn-number: var(--octans-text-warning);
+  --sl-syn-comment: var(--octans-text-subdued);
+  --sl-syn-type: var(--octans-text-info);
+  --sl-syn-fn: var(--octans-text-tertiary, var(--octans-text-info));
+  --sl-syn-ident: var(--octans-text-secondary, var(--octans-text));
+  --sl-syn-punct: var(--octans-text-subdued);
+  --sl-syn-prop: var(--octans-text-info);
 }

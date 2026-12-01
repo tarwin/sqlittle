@@ -1,222 +1,244 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { useToast } from 'primevue/usetoast'
-import Button from 'primevue/button'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
-import Listbox from 'primevue/listbox'
-import Tab from 'primevue/tab'
-import TabList from 'primevue/tablist'
-import TabPanel from 'primevue/tabpanel'
-import TabPanels from 'primevue/tabpanels'
-import Tabs from 'primevue/tabs'
-import Tag from 'primevue/tag'
-import Textarea from 'primevue/textarea'
-import Toast from 'primevue/toast'
+import { computed, defineAsyncComponent, onMounted, watch } from 'vue'
+import { SaveBar, Splitter, UiProvider, setTheme, toast, useSaveBar } from '@octans/ui'
+import { api } from './lib/api'
+import {
+  activeHandle, activeTab, forgetRecent, loadOpenDbs, loadRecents, onRecentsChanged, openModal, openPath, openQuery, state,
+} from './lib/store'
+import { isFrontWindow, isMainWindow, reportFocus } from './lib/windows'
+import { commands, menuBar, menuIds, runCommand, ui } from './lib/commands'
+import { commandForEvent, loadBindings, onBindingsChanged } from './lib/keys'
+import { loadPrefs, prefs, stepZoom } from './lib/settings'
+import { checkAi } from './lib/ai'
+import { cycleTab } from './lib/store'
+import TitleBar from './components/TitleBar.vue'
+import Sidebar from './components/Sidebar.vue'
+import TabStrip from './components/TabStrip.vue'
+import StatusBar from './components/StatusBar.vue'
+import Welcome from './components/Welcome.vue'
+import ContextMenu from './components/ContextMenu.vue'
+import TableTab from './components/TableTab.vue'
+import QueryTab from './components/QueryTab.vue'
+import InfoTab from './components/InfoTab.vue'
+import ModalHost from './modals/ModalHost.vue'
+import CommandPalette from './components/CommandPalette.vue'
 
-interface TableInfo { name: string; type: string; rows: number | null }
-type Row = Record<string, unknown>
+const DiagramTab = defineAsyncComponent(() => import('./components/DiagramTab.vue'))
 
-const toast = useToast()
+/** ids in the menu bar: their shortcuts work through it, the rest through onKey */
+let inMenu = new Set<string>()
+async function syncMenu() {
+  const m = menuBar(ui.theme)
+  inMenu = menuIds(m)
+  await tiny.menu.set(m).catch(() => {})
+}
+onRecentsChanged(syncMenu)
+onBindingsChanged(() => void syncMenu())
 
-const dbPath = ref<string | null>(null)
-const tables = ref<TableInfo[]>([])
-const selected = ref<TableInfo | null>(null)
-const activeTab = ref('browse')
+// The save bar follows the active tab's staged edits.
+const dirty = computed(() => activeTab.value?.dirty ?? 0)
+const saveState = computed(() => (dirty.value ? 'changed' : 'unchanged'))
+useSaveBar({
+  onSave: () => void activeHandle()?.save?.(),
+  onDiscard: () => activeHandle()?.discard?.(),
+})
 
-const rows = ref<Row[]>([])
-const first = ref(0)
-const loading = ref(false)
-const PAGE = 100
-
-const sql = ref('SELECT name, type FROM sqlite_master')
-const queryRows = ref<Row[] | null>(null)
-const queryMs = ref(0)
-const queryError = ref<string | null>(null)
-const running = ref(false)
-
-const dbName = computed(() => dbPath.value?.split('/').pop() ?? '')
-const totalRows = computed(() => selected.value?.rows ?? rows.value.length)
-const columns = computed(() => (rows.value[0] ? Object.keys(rows.value[0]).filter((c) => c !== '_rowid_') : []))
-const queryColumns = computed(() => (queryRows.value?.[0] ? Object.keys(queryRows.value[0]) : []))
-
-function fail(summary: string, e: unknown) {
-  toast.add({ severity: 'error', summary, detail: String(e), life: 5000 })
+function onMenu(id: string) {
+  if (id.startsWith('recent:')) {
+    const r = state.recents[Number(id.slice(7))]
+    if (r) void openPath(r.path)
+    return
+  }
+  if (id === 'recent-clear') {
+    for (const r of [...state.recents]) void forgetRecent(r.path)
+    return
+  }
+  if (id === 'check-updates') return // the backend handles it
+  runCommand(id)
 }
 
-async function openDb(path: string) {
-  try {
-    const res = await tiny.api.call('open', { path }) as { path: string; tables: TableInfo[] }
-    dbPath.value = res.path
-    tables.value = res.tables
-    selected.value = res.tables[0] ?? null
-    queryRows.value = null
-    queryError.value = null
-    toast.add({
-      severity: 'success', summary: dbName.value,
-      detail: `${res.tables.length} tables`, life: 2500,
-    })
-  } catch (e) {
-    fail('Could not open database', e)
+async function onFiles(paths: string[]) {
+  // Drops and Finder opens reach every window: only the front one acts.
+  if (!(await isFrontWindow())) return
+  const db = paths.find((p) => !/\.(csv|tsv|txt|sql)$/i.test(p))
+  const csv = paths.find((p) => /\.(csv|tsv|txt)$/i.test(p))
+  const sql = paths.find((p) => /\.sql$/i.test(p))
+  if (db) await openPath(db)
+  else if (csv && state.db) openModal('importCsv', { path: csv })
+  else if (sql && state.db) {
+    const text = await api.readTextFile(sql)
+    openQuery(text, sql.split(/[\\/]/).pop(), sql)
+  } else if (!state.db) {
+    toast({ title: 'Open a database first', content: 'Then drop CSV or SQL files to import them.', tone: 'info' })
   }
 }
 
-async function pickDb() {
-  const path = await tiny.win.openFile()
-  if (path) openDb(path)
-}
-
-async function loadRows() {
-  if (!selected.value) { rows.value = []; return }
-  loading.value = true
-  try {
-    rows.value = await tiny.api.call('rows', {
-      table: selected.value.name, limit: PAGE, offset: first.value,
-    }) as Row[]
-  } catch (e) {
-    fail('Could not load rows', e)
-  } finally {
-    loading.value = false
+function onKey(e: KeyboardEvent) {
+  // a shortcut given to a command that has no menu item (Settings › Keyboard)
+  // ⌘= / ⌘− are View menu keys; ⌘+ (shift held) doesn't match ⌘=, so catch it here
+  if ((tiny.system.isMacOS() ? e.metaKey : e.ctrlKey) && !e.altKey && e.key === '+') {
+    e.preventDefault()
+    void stepZoom(1)
+    return
+  }
+  const bound = commandForEvent(e, inMenu)
+  if (bound) {
+    e.preventDefault()
+    runCommand(bound.id)
+    return
+  }
+  const mod = e.metaKey || e.ctrlKey
+  // ⌘1…⌘9 pick a tab, ⌘9 the last one
+  if (mod && !e.shiftKey && !e.altKey && /^[1-9]$/.test(e.key) && state.tabs.length) {
+    e.preventDefault()
+    const i = e.key === '9' ? state.tabs.length - 1 : Number(e.key) - 1
+    if (state.tabs[i]) state.active = state.tabs[i].id
+  } else if ((e.ctrlKey && e.key === 'Tab') || (e.metaKey && e.shiftKey && (e.key === ']' || e.key === '}'))) {
+    e.preventDefault(); cycleTab(1)
+  } else if ((e.ctrlKey && e.shiftKey && e.key === 'Tab') || (e.metaKey && e.shiftKey && (e.key === '[' || e.key === '{'))) {
+    e.preventDefault(); cycleTab(-1)
   }
 }
 
-function onPage(e: { first: number }) {
-  first.value = e.first
-  loadRows()
+async function loadTheme() {
+  const saved = await tiny.store.get('theme')
+  ui.theme = saved === 'light' || saved === 'dark' ? saved : 'system'
+  setTheme(ui.theme)
 }
 
-watch(selected, () => { first.value = 0; loadRows() })
-
-async function runQuery() {
-  if (!sql.value.trim() || running.value) return
-  running.value = true
-  queryError.value = null
-  try {
-    const res = await tiny.api.call('query', { sql: sql.value }) as { rows: Row[]; ms: number }
-    queryRows.value = res.rows
-    queryMs.value = res.ms
-    // refresh table list — the query may have created/dropped/mutated tables
-    tables.value = await tiny.api.call('tables') as TableInfo[]
-  } catch (e) {
-    queryRows.value = null
-    queryError.value = String(e)
-  } finally {
-    running.value = false
-  }
-}
-
-function fmtCell(v: unknown): string {
-  if (v === null || v === undefined) return 'NULL'
-  return String(v)
+// Coming to the front: claim the menu, and catch up on what other windows
+// changed meanwhile (theme, recents — the menu bar is shared by all).
+async function onFocus() {
+  reportFocus()
+  // checkAi too: the model may have finished downloading meanwhile
+  await Promise.all([loadTheme(), loadRecents(), loadPrefs(), checkAi()])
+  await loadBindings() // rebuilds the menu
 }
 
 onMounted(async () => {
-  // dark mode follows the system, live
-  const t = await tiny.theme.get()
-  document.documentElement.classList.toggle('p-dark', !!t?.dark)
-  tiny.theme.on((dark) => document.documentElement.classList.toggle('p-dark', dark))
+  await Promise.all([loadTheme(), loadRecents(), loadPrefs(), checkAi()])
+  await loadBindings() // rebuilds the menu
+  // The backend sends menu clicks to the focused window only.
+  tiny.api.on('sl-menu', (e: { id: string }) => onMenu(e.id))
+  // another window changed a setting, the theme or a shortcut
+  tiny.api.on('sl-prefs', () => void (async () => {
+    await Promise.all([loadTheme(), loadPrefs()])
+    await loadBindings() // rebuilds the menu
+  })())
+  addEventListener('focus', () => void onFocus())
+  // Belt and braces, in case a window becomes key without a focus event:
+  // the first click after a blur claims the menu too.
+  let front = document.hasFocus()
+  addEventListener('blur', () => { front = false })
+  addEventListener('pointerdown', () => { if (!front) { front = true; reportFocus() } }, true)
+  if (document.hasFocus()) reportFocus()
+  tiny.app.onOpenFiles((paths) => void onFiles(paths))
+  tiny.win.onDrop((paths) => void onFiles(paths))
+  addEventListener('keydown', onKey)
+  void tiny.win.setMinSize(860, 520).catch(() => {})
 
-  // double-clicked .db file (Open With), buffered across cold start
-  tiny.app.onOpenFiles((paths) => { if (paths[0]) openDb(paths[0]) })
-
-  // drag a database onto the window
-  tiny.win.onDrop((paths) => {
-    const hit = paths.find((p) => /\.(db|sqlite3?|sqlite)$/i.test(p)) ?? paths[0]
-    if (hit) openDb(hit)
-  })
-
-  // reopen the last database
-  const cur = await tiny.api.call('current') as { path: string; tables: TableInfo[] } | null
-  if (cur) {
-    dbPath.value = cur.path
-    tables.value = cur.tables
-    selected.value = cur.tables[0] ?? null
-  }
+  // A window opened for a database (Open in New Window, Move to New Window)
+  const pending = await api.claimPending().catch(() => null)
+  // after a reload (dev HMR, or the page restarting) pick up the open database
+  const cur = await api.current().catch(() => null)
+  const last = isMainWindow && (prefs.reopenAtLaunch || cur) ? await loadOpenDbs() : null
+  if (pending) await openPath(pending.path, pending.readOnly)
+  else if (cur && !state.db) await openPath(cur.path, cur.readOnly, { asked: true })
+  else if (last && !state.db) await openPath(last.path, last.readOnly, { asked: true })
 })
+
+watch(() => state.db?.readOnly, () => void syncMenu())
+watch(() => prefs.density, () => void syncMenu()) // the View › Density tick
+void commands
 </script>
 
 <template>
-  <Toast position="bottom-right" />
-
-  <div v-if="!dbPath" class="empty">
-    <i class="pi pi-database empty-icon" />
-    <h1>SQLittle</h1>
-    <p>Open a SQLite database, drop one on this window,<br>
-      or double-click a <code>.db</code> / <code>.sqlite</code> file in Finder.</p>
-    <Button label="Open Database…" icon="pi pi-folder-open" @click="pickDb" />
-  </div>
-
-  <div v-else class="shell">
-    <header>
-      <i class="pi pi-database" style="font-size: 1.1rem" />
-      <strong>SQLittle</strong>
-      <Tag :value="dbName" severity="secondary" v-tooltip.bottom="dbPath" />
-      <span class="spacer" />
-      <Button label="Open…" icon="pi pi-folder-open" size="small" severity="secondary"
-        outlined @click="pickDb" />
-    </header>
-
-    <div class="body">
-      <aside>
-        <Listbox v-model="selected" :options="tables" optionLabel="name" class="table-list"
-          :pt="{ root: { style: 'border: 0; border-radius: 0; background: transparent' } }">
-          <template #option="{ option }">
-            <div class="table-option">
-              <i :class="option.type === 'view' ? 'pi pi-eye' : 'pi pi-table'" />
-              <span class="table-name">{{ option.name }}</span>
-              <Tag v-if="option.rows !== null" :value="option.rows.toLocaleString()"
-                severity="secondary" class="count" />
+  <UiProvider>
+    <div class="App">
+      <TitleBar />
+      <Welcome v-if="!state.db" class="Main" />
+      <div v-else class="Main Work">
+        <Splitter :size="240" :min="160" :max="480" collapsible :collapsed="!state.sidebar" storage-key="sl-sidebar"
+          label="Resize the sidebar" class="Outer" @update:collapsed="state.sidebar = !$event">
+          <template #start><Sidebar /></template>
+          <template #end>
+            <div class="Workspace">
+              <TabStrip />
+              <div class="Panes">
+                <template v-for="t in state.tabs" :key="t.id">
+                  <div v-show="t.id === state.active" class="Pane">
+                    <TableTab v-if="t.kind === 'table'" :tab="t" />
+                    <QueryTab v-else-if="t.kind === 'query'" :tab="t" />
+                    <InfoTab v-else-if="t.kind === 'info'" />
+                    <DiagramTab v-else-if="t.kind === 'diagram'" :active="t.id === state.active" />
+                  </div>
+                </template>
+                <div v-if="!state.tabs.length" class="NoTabs subdued">
+                  <p>Pick a table on the left, or</p>
+                  <button class="sl-iconbtn" @click="openQuery()">open a new query (⌘T)</button>
+                </div>
+              </div>
             </div>
           </template>
-        </Listbox>
-      </aside>
-
-      <main>
-        <Tabs v-model:value="activeTab">
-          <TabList>
-            <Tab value="browse"><i class="pi pi-table tab-ico" /> Browse</Tab>
-            <Tab value="query"><i class="pi pi-code tab-ico" /> Query</Tab>
-          </TabList>
-          <TabPanels>
-            <TabPanel value="browse">
-              <DataTable :value="rows" lazy paginator :rows="PAGE" :first="first"
-                :totalRecords="totalRows" :loading="loading" @page="onPage"
-                scrollable scrollHeight="flex" size="small" stripedRows showGridlines
-                class="grid-table">
-                <Column v-for="col in columns" :key="col" :field="col" :header="col">
-                  <template #body="{ data }">
-                    <span :class="{ null: data[col] === null }">{{ fmtCell(data[col]) }}</span>
-                  </template>
-                </Column>
-              </DataTable>
-            </TabPanel>
-            <TabPanel value="query">
-              <div class="query-pane">
-                <Textarea v-model="sql" rows="5" spellcheck="false" class="sql"
-                  placeholder="SELECT * FROM …" @keydown.meta.enter.prevent="runQuery" />
-                <div class="query-bar">
-                  <Button :label="running ? 'Running…' : 'Run'" icon="pi pi-play"
-                    size="small" :disabled="running" @click="runQuery" />
-                  <span class="hint">⌘↩</span>
-                  <span v-if="queryRows" class="hint">
-                    {{ queryRows.length.toLocaleString() }} rows · {{ queryMs }} ms
-                  </span>
-                </div>
-                <div v-if="queryError" class="query-error">{{ queryError }}</div>
-                <DataTable v-else-if="queryRows" :value="queryRows" paginator :rows="50"
-                  scrollable scrollHeight="flex" size="small" stripedRows showGridlines
-                  removableSort class="grid-table">
-                  <Column v-for="col in queryColumns" :key="col" :field="col" :header="col" sortable>
-                    <template #body="{ data }">
-                      <span :class="{ null: data[col] === null }">{{ fmtCell(data[col]) }}</span>
-                    </template>
-                  </Column>
-                </DataTable>
-              </div>
-            </TabPanel>
-          </TabPanels>
-        </Tabs>
-      </main>
+        </Splitter>
+      </div>
+      <StatusBar />
+      <SaveBar :state="saveState" :confirm-discard="true"
+        :translations="{ unsavedChanges: `${dirty} unsaved change${dirty === 1 ? '' : 's'} in ${activeTab?.title ?? ''}` }" />
     </div>
-  </div>
+    <ContextMenu />
+    <ModalHost />
+    <CommandPalette />
+  </UiProvider>
 </template>
+
+<style scoped>
+.App {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+.Main {
+  flex: 1;
+  min-height: 0;
+}
+
+.Work {
+  display: flex;
+}
+
+.Outer {
+  flex: 1;
+  min-width: 0;
+}
+
+.Workspace {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--octans-surface);
+}
+
+.Panes {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.Pane {
+  position: absolute;
+  inset: 0;
+}
+
+.NoTabs {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+</style>
