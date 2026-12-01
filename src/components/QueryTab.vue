@@ -446,6 +446,10 @@ onMounted(() => {
     openFile: () => void openFile(),
     exportData: exportResults,
     ask: () => void openAsk(),
+    tour: {
+      explain: () => explain(),
+      ask: async (q: string) => { await openAsk(); askText.value = q; await submitAsk() },
+    },
   })
   setTimeout(() => editor.value?.focus(), 30)
 })
@@ -478,7 +482,7 @@ const messages = computed(() => results.value.map((v) => {
         :title="ai.status === 'available' ? 'Ask AI to write SQL, on-device (⌘J)' : 'Ask AI needs Apple Intelligence: turn it on in System Settings, or wait for the model to download'"
         @click="askOpen ? closeAsk() : openAsk()"><Icon icon="mdi:creation-outline" /></button>
       <button class="sl-iconbtn" title="Explain query plan" @click="explain"><Icon icon="mdi:sitemap-outline" /></button>
-      <button class="sl-iconbtn" title="Format SQL (⇧⌥F)" @click="format"><Icon icon="mdi:format-align-left" /></button>
+      <button class="sl-iconbtn" title="Format SQL (⌥⇧⌘F)" @click="format"><Icon icon="mdi:format-align-left" /></button>
       <button class="sl-iconbtn" title="Snippets" @click="snippetsMenu"><Icon icon="mdi:code-braces-box" /></button>
       <button class="sl-iconbtn" title="History" @click="showHistory"><Icon icon="mdi:history" /></button>
       <span class="sl-sep" />

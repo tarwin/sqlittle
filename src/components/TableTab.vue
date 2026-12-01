@@ -10,7 +10,7 @@ import { api, errText } from '../lib/api'
 import { handles, openModal, openQuery, openTable, refreshCounts, state, tableByName, type Tab } from '../lib/store'
 import { showContextMenu, type MenuItem } from '../lib/contextMenu'
 import {
-  display, fullText, parseClipboardGrid, parseTyped, rowsToText, sameValue, sqlLiteral, niceIdent, fmtMs, type AnyValue, type CopyFormat,
+  display, fullText, parseClipboardGrid, parseTyped, rowsToText, sameValue, niceIdent, filterSql, fmtMs, type AnyValue, type CopyFormat,
 } from '../lib/values'
 import DataGrid, { type GridColumn, type GridSelection } from './DataGrid.vue'
 import FilterBar from './FilterBar.vue'
@@ -590,6 +590,14 @@ onMounted(() => {
     exportData,
     addRow,
     focusFilter: () => { (searchField.value?.querySelector('input') as HTMLInputElement | null)?.focus() },
+    tour: {
+      col: (name: string) => columnsInfo.value.findIndex((c) => c.name === name),
+      select: (r: number, c: number, r2 = r, c2 = c) => { grid.value?.setSel(r, c); if (r2 !== r || c2 !== c) grid.value?.setSel(r2, c2, true) },
+      edit: (r: number, c: number, text: string) => onEdit(r, c, text),
+      deleteRow: (r: number) => deleteRows([r]),
+      inspector: (on: boolean) => { showInspector.value = on },
+      filter: (f: Filter[], w = '') => { filters.value = f; where.value = w; showFilters.value = true; void reload() },
+    },
   })
 })
 onBeforeUnmount(() => handles.delete(props.tab.id))
@@ -608,9 +616,14 @@ const viewOptions = [
 const statusSql = computed(() => {
   const t = info.value
   if (!t) return ''
-  const fs = filters.value.filter((f) => f.column)
-  const parts = fs.map((f) => `${niceIdent(f.column)} ${f.op}${f.value !== undefined && !/null|empty/.test(f.op) ? ' ' + sqlLiteral(f.value) : ''}`)
-  if (where.value.trim()) parts.push(where.value.trim())
+  const parts = filters.value.filter((f) => f.column).map(filterSql).filter((x): x is string => !!x)
+  const q = search.value.trim()
+  if (q) {
+    // the toolbar's search: any column containing it, as the backend does
+    const cols = t.columns.filter((c) => c.hidden !== 1).map((c) => filterSql({ column: c.name, op: 'contains', value: q })!)
+    if (cols.length) parts.push('(' + cols.join(' OR ') + ')')
+  }
+  if (where.value.trim()) parts.push('(' + where.value.trim() + ')')
   const ord = sort.value.map((s) => `${niceIdent(s.column)}${s.desc ? ' DESC' : ''}`)
   return `SELECT * FROM ${niceIdent(t.name)}${parts.length ? ' WHERE ' + parts.join(' AND ') : ''}${ord.length ? ' ORDER BY ' + ord.join(', ') : ''}`
 })

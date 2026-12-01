@@ -195,3 +195,42 @@ export const RESERVED = new Set(('ABORT ACTION ADD AFTER ALL ALTER ALWAYS ANALYZ
   'RELEASE RENAME REPLACE RESTRICT RETURNING RIGHT ROLLBACK ROW ROWS SAVEPOINT SELECT SET TABLE TEMP TEMPORARY THEN ' +
   'TIES TO TRANSACTION TRIGGER UNBOUNDED UNION UNIQUE UPDATE USING VACUUM VALUES VIEW VIRTUAL WHEN WHERE WINDOW WITH ' +
   'WITHOUT').split(' '))
+
+/**
+ * A grid filter as SQL someone can read and run: the same tests the backend
+ * builds (buildWhere in backend/main.ts), with the values written in.
+ */
+export function filterSql(f: { column: string; op: string; value?: string }): string | null {
+  const c = niceIdent(f.column)
+  const v = f.value ?? ''
+  const t = v.trim()
+  const val = (x: string) => {
+    const y = x.trim()
+    return /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(y) && y.length < 16 ? y : sqlLiteral(x)
+  }
+  // LIKE (which compares as text anyway) with the value taken literally:
+  // escape % and _ only when it has them
+  const like = (pre: string, post: string, not = false) => {
+    const esc = /[%_\\]/.test(v)
+    const body = esc ? v.replace(/[\\%_]/g, (m) => '\\' + m) : v
+    return `${c} ${not ? 'NOT LIKE' : 'LIKE'} ${sqlLiteral(pre + body + post)}${esc ? " ESCAPE '\\'" : ''}`
+  }
+  switch (f.op) {
+    case '=': case '!=': case '<': case '>': case '<=': case '>=': return `${c} ${f.op} ${val(v)}`
+    case 'contains': return like('%', '%')
+    case 'not contains': return `(${c} IS NULL OR ${like('%', '%', true)})`
+    case 'starts': return like('', '%')
+    case 'ends': return like('%', '')
+    case 'like': return `${c} LIKE ${sqlLiteral(v)}`
+    case 'not like': return `${c} NOT LIKE ${sqlLiteral(v)}`
+    case 'in': case 'not in': {
+      const items = v.split(',').map((x) => x.trim()).filter((x) => x !== '')
+      return items.length ? `${c} ${f.op === 'in' ? 'IN' : 'NOT IN'} (${items.map(val).join(', ')})` : null
+    }
+    case 'null': return `${c} IS NULL`
+    case 'not null': return `${c} IS NOT NULL`
+    case 'empty': return `(${c} IS NULL OR ${c} = '')`
+    case 'not empty': return `(${c} IS NOT NULL AND ${c} <> '')`
+  }
+  return t ? `${c} ${f.op} ${val(v)}` : null
+}

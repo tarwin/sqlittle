@@ -96,6 +96,7 @@ export const commands: Command[] = [
   { id: 'theme-light', group: 'View', label: 'Theme: Light', icon: 'mdi:white-balance-sunny', run: () => setThemePref('light') },
   { id: 'theme-dark', group: 'View', label: 'Theme: Dark', icon: 'mdi:weather-night', run: () => setThemePref('dark') },
   { id: 'settings', group: 'App', label: 'Settings…', key: ',', hint: '⌘,', icon: 'mdi:cog-outline', run: () => openModal('settings') },
+  { id: 'guide', group: 'Help', label: 'SQLittle Help', icon: 'mdi:help-circle-outline', run: () => tiny.app.shell.open('https://apps.tarwin.art/sqlittle/docs/') },
   { id: 'shortcuts', group: 'Help', label: 'Keyboard Shortcuts', icon: 'mdi:keyboard-outline', run: () => openModal('shortcuts') },
   { id: 'sqlite-docs', group: 'Help', label: 'SQLite Documentation', icon: 'mdi:book-open-variant', run: () => tiny.app.shell.open('https://sqlite.org/lang.html') },
 ]
@@ -157,6 +158,6 @@ export function menuBar(theme: string): TinyMenu[] {
       { label: 'Density', submenu: DENSITY_OPTIONS.map((o) => ({ ...item('density-' + o.value), checked: prefs.density === o.value })) },
       { label: 'Theme', submenu: (['system', 'light', 'dark'] as const).map((p) => ({ ...item('theme-' + p), checked: theme === p })) },
     ] },
-    { role: 'help', items: [item('shortcuts'), item('sqlite-docs'), sep, { id: 'check-updates', label: 'Check for Updates…' }] } as TinyMenu,
+    { role: 'help', items: [item('guide'), sep, item('shortcuts'), item('sqlite-docs'), sep, { id: 'check-updates', label: 'Check for Updates…' }] } as TinyMenu,
   ]
 }
